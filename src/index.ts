@@ -7,6 +7,7 @@ import { FromDataframeNode } from './nodes/FromDataframeNode';
 import { CreateRecordNode } from './nodes/CreateRecordNode';
 import { GetByIdNode } from './nodes/GetByIdNode';
 import { ReadFreeNoteNode } from './nodes/ReadFreeNoteNode';
+import { ShowQueryRenderNode } from './nodes/ShowQueryRenderNode';
 import type { GravityDockAPI } from '@gravitydock/types';
 
 declare const gravityDock: GravityDockAPI;
@@ -20,7 +21,8 @@ const nodes = [
     new FromDataframeNode(),
     new CreateRecordNode(),
     new GetByIdNode(),
-    new ReadFreeNoteNode()
+    new ReadFreeNoteNode(),
+    new ShowQueryRenderNode()
 ];
 
 const serializableNodes = nodes.map(n => ({
