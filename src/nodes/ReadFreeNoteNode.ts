@@ -13,7 +13,8 @@ declare const gravityDock: GravityDockAPI;
 const EMPTY_OUTPUTS = {
     'Markdown': [] as string[],
     'Images': [] as TRImage[],
-    'Query Renders': [] as any[]
+    'Query Renders': [] as any[],
+    'Cell IDs': [] as string[]
 };
 
 export class ReadFreeNoteNode extends ExecuteNode {
@@ -27,7 +28,8 @@ export class ReadFreeNoteNode extends ExecuteNode {
     readonly outputs: OutputDefinition[] = [
         { name: 'Markdown', outputType: 'core:string-array' },
         { name: 'Images', outputType: 'core:image-array' },
-        { name: 'Query Renders', outputType: 'core:query-render-array' }
+        { name: 'Query Renders', outputType: 'core:query-render-array' },
+        { name: 'Cell IDs', outputType: 'core:string-array' }
     ];
 
     readonly properties: PropertyDefinition[] = [
@@ -48,8 +50,12 @@ export class ReadFreeNoteNode extends ExecuteNode {
         const markdown: string[] = [];
         const images: TRImage[] = [];
         const queryRenders: any[] = [];
+        const cellIds: string[] = [];
 
         for (const cell of noteData.cells) {
+            if (cell.id) {
+                cellIds.push(String(cell.id));
+            }
             const content = cell.contentJson || {};
 
             if (cell.kind === 'markdown' || cell.kind === 'text') {
@@ -75,7 +81,8 @@ export class ReadFreeNoteNode extends ExecuteNode {
         return {
             'Markdown': markdown,
             'Images': images,
-            'Query Renders': queryRenders
+            'Query Renders': queryRenders,
+            'Cell IDs': cellIds
         };
     }
 }

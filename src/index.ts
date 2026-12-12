@@ -7,6 +7,10 @@ import { FromDataframeNode } from './nodes/FromDataframeNode';
 import { CreateRecordNode } from './nodes/CreateRecordNode';
 import { GetByIdNode } from './nodes/GetByIdNode';
 import { ReadFreeNoteNode } from './nodes/ReadFreeNoteNode';
+import { CreateFreeNoteNode } from './nodes/CreateFreeNoteNode';
+import { AppendFreeNoteNode } from './nodes/AppendFreeNoteNode';
+import { EditFreeNoteCellNode } from './nodes/EditFreeNoteCellNode';
+import { DeleteFreeNoteCellNode } from './nodes/DeleteFreeNoteCellNode';
 import { ShowQueryRenderNode } from './nodes/ShowQueryRenderNode';
 import type { GravityDockAPI } from '@gravitydock/types';
 
@@ -22,6 +26,10 @@ const nodes = [
     new CreateRecordNode(),
     new GetByIdNode(),
     new ReadFreeNoteNode(),
+    new CreateFreeNoteNode(),
+    new AppendFreeNoteNode(),
+    new EditFreeNoteCellNode(),
+    new DeleteFreeNoteCellNode(),
     new ShowQueryRenderNode()
 ];
 
