@@ -1,20 +1,51 @@
 import { BaseNode } from '@gravitydock/types';
-import type { InputDefinition, OutputDefinition, PropertyDefinition, GravityDockAPI } from '@gravitydock/types';
+import type { InputDefinition, OutputDefinition, PropertyDefinition, OutputPinsValue, GravityDockAPI } from '@gravitydock/types';
 import { QueryCategory } from '../categories';
 
 declare const gravityDock: GravityDockAPI;
 
-function inferFieldType(val: any, isVector: boolean): string {
+function inferFieldType(val: any): string {
     if (val && typeof val === 'object') {
-        if ('unit' in val) return isVector ? 'core:quantity-array' : 'core:quantity';
-        if ('currency' in val) return isVector ? 'core:currency-array' : 'core:currency';
-        if ('lat' in val && 'lng' in val) return isVector ? 'core:location-array' : 'core:location';
-        if ('path' in val) return isVector ? 'core:path-array' : 'core:path';
+        if ('unit' in val) return 'core:quantity';
+        if ('currency' in val) return 'core:currency';
+        if ('lat' in val && 'lng' in val) return 'core:location';
+        if ('path' in val) return 'core:path';
     }
-    if (typeof val === 'number') return isVector ? 'core:number-array' : 'core:number';
+    if (typeof val === 'number') return 'core:number';
     if (typeof val === 'boolean') return 'core:boolean';
-    if (typeof val === 'string') return isVector ? 'core:string-array' : 'core:string';
-    return isVector ? 'core:array' : 'core:any';
+    if (typeof val === 'string') return 'core:string';
+    return 'core:any';
+}
+
+function inferSchemaKindType(kind?: string): string {
+    switch (kind) {
+        case 'number':
+        case 'rating':
+        case 'slider':
+            return 'core:number';
+        case 'boolean':
+        case 'checkbox':
+            return 'core:boolean';
+        case 'quantity':
+            return 'core:quantity';
+        case 'currency':
+            return 'core:currency';
+        case 'location':
+            return 'core:location';
+        case 'file':
+        case 'image':
+        case 'attachment':
+            return 'core:path';
+        case 'text':
+        case 'string':
+        case 'select':
+        case 'date':
+        case 'url':
+        case 'email':
+            return 'core:string';
+        default:
+            return 'core:any';
+    }
 }
 
 function extractRecordFields(item: any): Record<string, any> {
@@ -41,73 +72,32 @@ export class UnpackRecordNode extends BaseNode {
         { name: 'Record', acceptsType: 'core:typed-record' }
     ];
 
-    readonly outputs: OutputDefinition[] = [
-        { name: 'id', label: 'ID', outputType: 'core:string' },
-        { name: 'title', label: 'Title', outputType: 'core:string' },
-        { name: 'created_at', label: 'Created At', outputType: 'core:number' },
-        { name: 'updated_at', label: 'Updated At', outputType: 'core:number' }
-    ];
+    readonly outputs: OutputDefinition[] = [];
 
     readonly properties: PropertyDefinition[] = [
+        {
+            name: 'fields',
+            label: 'Fields',
+            type: 'output-pins',
+            defaultValue: {
+                mode: 'auto',
+                pins: [
+                    { name: 'id', label: 'ID', outputType: 'core:string' },
+                    { name: 'title', label: 'Title', outputType: 'core:string' },
+                    { name: 'created_at', label: 'Created At', outputType: 'core:number' },
+                    { name: 'updated_at', label: 'Updated At', outputType: 'core:number' }
+                ]
+            } as OutputPinsValue,
+            maxAutoOutputs: 50
+        },
         {
             name: 'selectColumns',
             label: 'Select columns',
             type: 'string' as const,
             defaultValue: '',
-            description: 'Comma-separated list of columns to include (defaults to all when empty)'
+            description: 'Optional comma-separated filter of columns to include (defaults to all when empty)'
         }
     ];
-
-    getOutputs(data?: Record<string, unknown>, connections?: any[]): OutputDefinition[] {
-        const isVector = Boolean(data?.isVectorized);
-        const baseOutputs: OutputDefinition[] = [
-            { name: 'id', label: 'ID', outputType: isVector ? 'core:string-array' : 'core:string' },
-            { name: 'title', label: 'Title', outputType: isVector ? 'core:string-array' : 'core:string' },
-            { name: 'created_at', label: 'Created At', outputType: isVector ? 'core:number-array' : 'core:number' },
-            { name: 'updated_at', label: 'Updated At', outputType: isVector ? 'core:number-array' : 'core:number' }
-        ];
-
-        const discoveredFields = (data?.fields as Record<string, any>) || {};
-        const extraOutputs: OutputDefinition[] = [];
-
-        for (const [key, val] of Object.entries(discoveredFields)) {
-            if (key === 'id' || key === 'title' || key === 'created_at' || key === 'updated_at') continue;
-            extraOutputs.push({
-                name: key,
-                label: key,
-                outputType: inferFieldType(val, isVector)
-            });
-        }
-
-        const allOutputs = [...baseOutputs, ...extraOutputs];
-        const selectColsRaw = (data?.selectColumns ?? data?.columns ?? '') as string;
-        const selectedList = selectColsRaw
-            .split(',')
-            .map(s => s.trim())
-            .filter(Boolean);
-
-        if (selectedList.length === 0) {
-            return allOutputs;
-        }
-
-        const filteredOutputs: OutputDefinition[] = [];
-        const seen = new Set<string>();
-        for (const s of selectedList) {
-            const sLower = s.toLowerCase();
-            const matched = allOutputs.find(out =>
-                out.name.toLowerCase() === sLower ||
-                (out.label && out.label.toLowerCase() === sLower)
-            );
-            if (matched) {
-                if (!seen.has(matched.name.toLowerCase())) {
-                    seen.add(matched.name.toLowerCase());
-                    filteredOutputs.push(matched);
-                }
-            }
-        }
-
-        return filteredOutputs;
-    }
 
     async evaluate(inputs: Record<string, any>, properties: Record<string, any>): Promise<Record<string, any>> {
         const raw = inputs['Record'];
@@ -129,10 +119,10 @@ export class UnpackRecordNode extends BaseNode {
             }
         }
 
-        const schemaKeys = new Set<string>();
+        const schemaByKey = new Map<string, { key: string; label?: string; kind?: string }>();
         for (const f of schemaFields) {
             if (f && f.key && f.kind !== 'header') {
-                schemaKeys.add(f.key);
+                schemaByKey.set(f.key, f);
             }
         }
 
@@ -140,33 +130,65 @@ export class UnpackRecordNode extends BaseNode {
         const selectedCols = selectColsRaw.split(',').map(s => s.trim()).filter(Boolean);
         const isFiltering = selectedCols.length > 0;
 
-        if (Array.isArray(raw)) {
-            const allKeys = new Set<string>(['id', 'title', 'created_at', 'updated_at', ...schemaKeys]);
-            for (const item of raw) {
-                const itemFields = extractRecordFields(item);
-                for (const k of Object.keys(itemFields)) {
-                    allKeys.add(k);
+        const baseMeta: OutputDefinition[] = [
+            { name: 'id', label: 'ID', outputType: 'core:string' },
+            { name: 'title', label: 'Title', outputType: 'core:string' },
+            { name: 'created_at', label: 'Created At', outputType: 'core:number' },
+            { name: 'updated_at', label: 'Updated At', outputType: 'core:number' }
+        ];
+
+        const buildDiscovered = (keys: Set<string>, sampleFields: Record<string, any>): OutputDefinition[] => {
+            const out: OutputDefinition[] = [...baseMeta];
+            const seen = new Set(baseMeta.map(m => m.name));
+            for (const k of keys) {
+                if (seen.has(k)) continue;
+                seen.add(k);
+                const sf = schemaByKey.get(k);
+                const val = sampleFields[k];
+                const outputType = val !== undefined && val !== null
+                    ? inferFieldType(val)
+                    : inferSchemaKindType(sf?.kind);
+                out.push({
+                    name: k,
+                    label: sf?.label || k,
+                    outputType
+                });
+            }
+            return out;
+        };
+
+        const resolveKeysToInclude = (allKeys: Set<string>): string[] => {
+            if (!isFiltering) return Array.from(allKeys);
+            const matched: string[] = [];
+            for (const s of selectedCols) {
+                const sLower = s.toLowerCase();
+                const found = Array.from(allKeys).find(k => {
+                    const sf = schemaByKey.get(k);
+                    const label = sf?.label || (k === 'id' ? 'ID' : k === 'title' ? 'Title' : k === 'created_at' ? 'Created At' : k === 'updated_at' ? 'Updated At' : k);
+                    return k.toLowerCase() === sLower || label.toLowerCase() === sLower;
+                });
+                if (found && !matched.includes(found)) {
+                    matched.push(found);
                 }
             }
+            return matched;
+        };
 
-            const keysToInclude: string[] = [];
-            if (!isFiltering) {
-                keysToInclude.push(...allKeys);
-            } else {
-                for (const s of selectedCols) {
-                    const sLower = s.toLowerCase();
-                    const matchedKey = Array.from(allKeys).find(k => {
-                        const sf = schemaFields.find(f => f && f.key === k);
-                        const label = sf?.label || (k === 'id' ? 'ID' : k === 'title' ? 'Title' : k === 'created_at' ? 'Created At' : k === 'updated_at' ? 'Updated At' : k);
-                        return k.toLowerCase() === sLower || label.toLowerCase() === sLower;
-                    });
-                    if (matchedKey && !keysToInclude.includes(matchedKey)) {
-                        keysToInclude.push(matchedKey);
+        if (Array.isArray(raw)) {
+            const allKeys = new Set<string>(['id', 'title', 'created_at', 'updated_at', ...schemaByKey.keys()]);
+            const sampleFields: Record<string, any> = {};
+            for (const item of raw) {
+                const itemFields = extractRecordFields(item);
+                for (const [k, v] of Object.entries(itemFields)) {
+                    allKeys.add(k);
+                    if (!(k in sampleFields) && v !== null && v !== undefined) {
+                        sampleFields[k] = v;
                     }
                 }
             }
 
-            const result: Record<string, any[]> = {};
+            const keysToInclude = resolveKeysToInclude(allKeys);
+            const result: Record<string, any> = {};
             for (const k of keysToInclude) {
                 result[k] = [];
             }
@@ -177,35 +199,19 @@ export class UnpackRecordNode extends BaseNode {
                 if (result['title']) result['title'].push(item?.title ?? '');
                 if (result['created_at']) result['created_at'].push(item?.created_at ?? 0);
                 if (result['updated_at']) result['updated_at'].push(item?.updated_at ?? 0);
-
                 for (const k of keysToInclude) {
                     if (k === 'id' || k === 'title' || k === 'created_at' || k === 'updated_at') continue;
                     result[k].push(itemFields[k] ?? null);
                 }
             }
 
+            result._discoveredOutputs = buildDiscovered(allKeys, sampleFields);
             return result;
         }
 
         const fields = extractRecordFields(raw);
-        const allKeys = new Set<string>(['id', 'title', 'created_at', 'updated_at', ...schemaKeys, ...Object.keys(fields)]);
-
-        const keysToInclude: string[] = [];
-        if (!isFiltering) {
-            keysToInclude.push(...allKeys);
-        } else {
-            for (const s of selectedCols) {
-                const sLower = s.toLowerCase();
-                const matchedKey = Array.from(allKeys).find(k => {
-                    const sf = schemaFields.find(f => f && f.key === k);
-                    const label = sf?.label || (k === 'id' ? 'ID' : k === 'title' ? 'Title' : k === 'created_at' ? 'Created At' : k === 'updated_at' ? 'Updated At' : k);
-                    return k.toLowerCase() === sLower || label.toLowerCase() === sLower;
-                });
-                if (matchedKey && !keysToInclude.includes(matchedKey)) {
-                    keysToInclude.push(matchedKey);
-                }
-            }
-        }
+        const allKeys = new Set<string>(['id', 'title', 'created_at', 'updated_at', ...schemaByKey.keys(), ...Object.keys(fields)]);
+        const keysToInclude = resolveKeysToInclude(allKeys);
 
         const result: Record<string, any> = {};
         for (const k of keysToInclude) {
@@ -216,6 +222,7 @@ export class UnpackRecordNode extends BaseNode {
             else result[k] = fields[k] ?? null;
         }
 
+        result._discoveredOutputs = buildDiscovered(allKeys, fields);
         return result;
     }
 }
