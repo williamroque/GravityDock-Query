@@ -13,6 +13,7 @@ declare const gravityDock: GravityDockAPI;
 export class CreateFreeNoteNode extends ExecuteNode {
     readonly typeId = 'query-create-free-note';
     readonly displayName = 'Create Free Note';
+    readonly description = 'Creates a new free note in a project with optional markdown and image cells.';
     readonly category = QueryCategory;
     readonly visible = true;
 

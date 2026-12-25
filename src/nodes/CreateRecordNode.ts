@@ -15,6 +15,7 @@ export class CreateRecordNode extends ExecuteNode {
     readonly nodeInterface = 'execute' as const;
     readonly typeId = 'query-create-record';
     readonly displayName = 'Create Record';
+    readonly description = 'Validates one or more typed records against a strict template and saves them in the database.';
     readonly category = QueryCategory;
     readonly visible = true;
 

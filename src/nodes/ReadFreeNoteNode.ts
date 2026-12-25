@@ -20,6 +20,7 @@ const EMPTY_OUTPUTS = {
 export class ReadFreeNoteNode extends ExecuteNode {
     readonly typeId = 'query-read-free-note';
     readonly displayName = 'Read Free Note';
+    readonly description = 'Reads a free note and outputs its markdown cells, images, query renders, and cell IDs.';
     readonly category = QueryCategory;
     readonly visible = true;
 

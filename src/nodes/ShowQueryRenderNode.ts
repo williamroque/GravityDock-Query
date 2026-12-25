@@ -5,6 +5,7 @@ import { QueryCategory } from '../categories';
 export class ShowQueryRenderNode extends RenderNode {
     readonly typeId = 'query-show-render';
     readonly displayName = 'Show Query Render';
+    readonly description = 'Displays one or more query render objects directly in the node.';
     readonly category = QueryCategory;
     readonly visible = true;
 

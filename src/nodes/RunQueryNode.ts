@@ -8,6 +8,7 @@ export class RunQueryNode extends ExecuteNode {
     readonly nodeInterface = 'execute' as const;
     readonly typeId = 'query-run';
     readonly displayName = 'Run Query';
+    readonly description = 'Queries records for a strict template and project, returning a dataframe, typed records, and count.';
     readonly category = QueryCategory;
     readonly visible = true;
 

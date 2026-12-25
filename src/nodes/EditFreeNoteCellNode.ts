@@ -14,6 +14,7 @@ declare const gravityDock: GravityDockAPI;
 export class EditFreeNoteCellNode extends ExecuteNode {
     readonly typeId = 'query-edit-free-note-cell';
     readonly displayName = 'Edit Free Note Cell';
+    readonly description = 'Replaces a free note cell\'s markdown or image content, or appends to a markdown cell.';
     readonly category = QueryCategory;
     readonly visible = true;
 

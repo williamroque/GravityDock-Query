@@ -5,6 +5,7 @@ import { QueryCategory } from '../categories';
 export class RenderQueryNode extends RenderNode {
     readonly typeId = 'query-render';
     readonly displayName = 'Render Query';
+    readonly description = 'Wraps dataframe data into a query render object using the selected view type and field mappings.';
     readonly category = QueryCategory;
     readonly visible = true;
 

@@ -13,6 +13,7 @@ declare const gravityDock: GravityDockAPI;
 export class AppendFreeNoteNode extends ExecuteNode {
     readonly typeId = 'query-append-free-note';
     readonly displayName = 'Append to Free Note';
+    readonly description = 'Appends, prepends, or inserts markdown and image cells into an existing free note.';
     readonly category = QueryCategory;
     readonly visible = true;
 

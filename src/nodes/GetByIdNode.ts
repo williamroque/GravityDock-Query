@@ -7,6 +7,7 @@ declare const gravityDock: GravityDockAPI;
 export class GetByIdNode extends BaseNode {
     readonly typeId = 'query-get-by-id';
     readonly displayName = 'Get by ID';
+    readonly description = 'Fetches one or more records by ID with an optional strict template filter.';
     readonly category = QueryCategory;
     readonly visible = true;
 

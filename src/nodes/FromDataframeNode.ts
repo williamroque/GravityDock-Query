@@ -52,6 +52,7 @@ function extractRowsFromDataframe(data: any): Record<string, any>[] | null {
 export class FromDataframeNode extends BaseNode {
     readonly typeId = 'query-from-dataframe';
     readonly displayName = 'From Dataframe';
+    readonly description = 'Converts dataframe rows into typed records validated against a selected strict template schema.';
     readonly category = QueryCategory;
     readonly visible = true;
 

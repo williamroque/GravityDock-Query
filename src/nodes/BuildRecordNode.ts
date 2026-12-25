@@ -50,6 +50,7 @@ function mapKindToIOType(kind?: string): string {
 export class BuildRecordNode extends BaseNode {
     readonly typeId = 'query-build-record';
     readonly displayName = 'Build Record';
+    readonly description = 'Builds a typed record object matching a selected strict template schema and optional column subset.';
     readonly category = QueryCategory;
     readonly visible = true;
 

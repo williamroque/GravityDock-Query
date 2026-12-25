@@ -65,6 +65,7 @@ function extractRecordFields(item: any): Record<string, any> {
 export class UnpackRecordNode extends BaseNode {
     readonly typeId = 'query-unpack-record';
     readonly displayName = 'Unpack Record';
+    readonly description = 'Unpacks one or more typed records into dynamic output pins for metadata and template fields.';
     readonly category = QueryCategory;
     readonly visible = true;
 

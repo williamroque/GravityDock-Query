@@ -7,6 +7,7 @@ declare const gravityDock: GravityDockAPI;
 export class WatchTemplateNode extends EventNode {
     readonly typeId = 'query-watch-template';
     readonly displayName = 'Watch Template';
+    readonly description = 'Listens for changes on a strict template and emits the affected record, ID, and action.';
     readonly category = QueryCategory;
     readonly visible = true;
 

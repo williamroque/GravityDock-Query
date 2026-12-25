@@ -13,6 +13,7 @@ declare const gravityDock: GravityDockAPI;
 export class DeleteFreeNoteCellNode extends ExecuteNode {
     readonly typeId = 'query-delete-free-note-cell';
     readonly displayName = 'Delete Free Note Cell';
+    readonly description = 'Deletes a cell from a free note by cell ID or fallback cell index.';
     readonly category = QueryCategory;
     readonly visible = true;
 
